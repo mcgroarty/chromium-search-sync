@@ -1618,7 +1618,7 @@ def calculate_table_widths(terminal_width, columns, min_widths=None, max_widths=
 
     # Account for spaces between columns (1 space between each column) and leaving room
     # for overlaying scrollbar
-    available_width = terminal_width - columns - 1
+    available_width = terminal_width - columns
 
     # Start with minimum widths
     widths = min_widths.copy()

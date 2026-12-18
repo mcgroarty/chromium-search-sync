@@ -368,11 +368,12 @@ Use at your own risk.
 
 def _sort_profile_dirs_key(profile_dir):
     """Key function to sort profile directories numerically and ranking Default and System first."""
+    if profile_dir.name in ("Default", "System Profile"):
+        return (0, 0, profile_dir.name)
     parts = profile_dir.name.split()
-    if len(parts) >= 2 and parts[-1].isdigit():
-        return (int(parts[-1]), profile_dir.name)
-    else:
-        return (0, profile_dir.name)
+    if len(parts) == 2 and parts[0] == "Profile" and parts[1].isdigit():
+        return (1, int(parts[1]), profile_dir.name)
+    return (2, 0, profile_dir.name)
 
 
 def list_browser_profiles():

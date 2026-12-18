@@ -15,6 +15,7 @@ class ProfileSortingTests(unittest.TestCase):
     def test_profile_directories_sort_numerically(self):
         profile_dirs = [
             Path("Profile Backup"),
+            Path("Profile  3"),
             Path("Profile 10"),
             Path("System Profile"),
             Path("Profile 2"),
@@ -38,6 +39,7 @@ class ProfileSortingTests(unittest.TestCase):
                 "Profile 1",
                 "Profile 2",
                 "Profile 10",
+                "Profile  3",
                 "Profile Backup",
             ],
         )

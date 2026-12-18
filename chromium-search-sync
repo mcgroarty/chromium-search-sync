@@ -370,9 +370,9 @@ def _sort_profile_dirs_key(profile_dir):
     """Sort standard profiles first and numbered profiles numerically."""
     if profile_dir.name in ("Default", "System Profile"):
         return (0, 0, profile_dir.name)
-    parts = profile_dir.name.split()
-    if len(parts) == 2 and parts[0] == "Profile" and parts[1].isdigit():
-        return (1, int(parts[1]), profile_dir.name)
+    numbered_profile = re.fullmatch(r"Profile (\d+)", profile_dir.name)
+    if numbered_profile:
+        return (1, int(numbered_profile.group(1)), profile_dir.name)
     return (2, 0, profile_dir.name)
 
 

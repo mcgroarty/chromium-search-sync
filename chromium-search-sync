@@ -366,6 +366,21 @@ Use at your own risk.
     return parser.parse_args()
 
 
+def _sort_profile_dirs_key(profile_dir):
+    """Sort standard profiles first and numbered profiles numerically."""
+    if profile_dir.name in ("Default", "System Profile"):
+        return (0, 0, profile_dir.name)
+    numbered_profile = re.fullmatch(r"Profile (\d+)", profile_dir.name)
+    if numbered_profile:
+        return (1, int(numbered_profile.group(1)), profile_dir.name)
+    return (2, 0, profile_dir.name)
+
+
+def _sort_profile_metadata_key(profile):
+    """Sort shortcut metadata by its source profile directory."""
+    return _sort_profile_dirs_key(Path(profile['profile_path']))
+
+
 def list_browser_profiles():
     """List all Brave and Chrome browser profiles."""
     os_name, browser_paths = detect_os()
@@ -414,7 +429,7 @@ def list_browser_profiles():
         profiles_found = True
         print(f"  Found {len(profile_dirs)} profile(s):")
         
-        for profile_dir in sorted(profile_dirs):
+        for profile_dir in sorted(profile_dirs, key=_sort_profile_dirs_key):
             profile_name = get_profile_name(profile_dir, profile_names_cache)
             print(f"    - {profile_name} (Directory: {profile_dir.name})")
     
@@ -466,8 +481,7 @@ def show_search_shortcuts():
             continue
         
         profiles_found = True
-
-        for profile_dir in sorted(profile_dirs):
+        for profile_dir in sorted(profile_dirs, key=_sort_profile_dirs_key):
             profile_name = get_profile_name(profile_dir, profile_names_cache)
             shortcuts = get_search_shortcuts(profile_dir)
 
@@ -607,7 +621,7 @@ def show_combined_search_shortcuts():
             
             if existing_version:
                 # Add this profile to the existing version's profile list
-                existing_version['profiles'].append(shortcut['profile_name'])
+                existing_version['profiles'].append(shortcut)
                 # Update last_modified to the most recent
                 if shortcut['last_modified'] > existing_version['last_modified']:
                     existing_version['last_modified'] = shortcut['last_modified']
@@ -618,7 +632,7 @@ def show_combined_search_shortcuts():
                     'keyword': shortcut['keyword'],
                     'url': shortcut['url'],
                     'last_modified': shortcut['last_modified'],
-                    'profiles': [shortcut['profile_name']]
+                    'profiles': [shortcut]
                 })
         
         # Sort unique versions by last_modified descending
@@ -627,7 +641,8 @@ def show_combined_search_shortcuts():
         # Print each unique version
         for i, version in enumerate(unique_versions):
             # Format profile names
-            profile_names = ', '.join(sorted(version['profiles']))
+            sorted_profiles = sorted(version['profiles'], key=_sort_profile_metadata_key)
+            profile_names = ', '.join(profile['profile_name'] for profile in sorted_profiles)
             if i == 0 and len(unique_versions) > 1:
                 # This is the newest version and there are conflicts
                 profile_names += " (newest)"

@@ -79,7 +79,7 @@ The tool includes multiple safety mechanisms to protect your data:
 Both Brave and Chrome store search engines in SQLite databases located in each profile's `Web Data` file. The tool directly accesses the `keywords` table which contains:
 
 - **short_name**: Display name (e.g., "Google", "DuckDuckGo")
-- **keyword**: Shortcut keyword (e.g., ":g", ":d", "csr")  
+- **keyword**: Shortcut keyword (e.g., ":g", ":d", "csr")
 - **url**: Search URL template with `{searchTerms}` placeholder
 - **last_modified**: WebKit timestamp for version comparison
 - **prepopulate_id**: Identifies built-in vs custom search engines
@@ -218,7 +218,7 @@ This shows all search engines from all profiles, displaying different versions w
    After synchronization, you need to visit the search settings page in each profile to activate the newly added search engines:
    - Chrome: `chrome://settings/search`
    - Brave: `brave://settings/search`
-   
+
    They will appear in the "Other search engines" section and can be activated by clicking on them.
 
 ## Important Notes
@@ -473,3 +473,13 @@ The tool automatically converts between Unix timestamps and WebKit timestamps:
 ## Contributing
 
 Feel free to submit issues, feature requests, or pull requests on the [GitHub repository](https://github.com/mcgroarty/chromium-search-sync).
+
+Before committing, install and enable the formatting checks:
+
+```bash
+python3 -m pip install pre-commit
+pre-commit install
+pre-commit run --all-files
+```
+
+The hook uses [Black](https://black.readthedocs.io/) to format Python, removes trailing spaces and tabs from text files, and reports tab-indented Python lines. If it changes a file, the commit stops and prints the commands for reviewing, rechecking, and staging the correction.

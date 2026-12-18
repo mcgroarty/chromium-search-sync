@@ -1,0 +1,14 @@
+minimum_pre_commit_version: "3.5.0"
+
+repos:
+  - repo: local
+    hooks:
+      - id: format
+        name: Format Python and strip trailing whitespace
+        entry: python scripts/pre_commit_format.py
+        language: python
+        additional_dependencies:
+          - black==26.12.0
+        require_serial: true
+        types: [text]
+

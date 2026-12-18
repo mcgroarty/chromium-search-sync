@@ -3,7 +3,6 @@ import unittest
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
 
-
 SCRIPT_PATH = Path(__file__).parents[1] / "chromium-search-sync"
 LOADER = SourceFileLoader("chromium_search_sync", str(SCRIPT_PATH))
 SPEC = importlib.util.spec_from_loader(LOADER.name, LOADER)

@@ -635,6 +635,18 @@ def show_combined_search_shortcuts():
     
 
 
+def is_keysmith_extension_process(line):
+    """Return True for Keysmith's main process when it has an extension URL argument."""
+    parts = line.split(None, 10)
+    if len(parts) < 11:
+        return False
+
+    command = parts[10]
+    executable = command.split(None, 1)[0]
+    return (Path(executable).name.lower() == 'keysmith' and
+            'chrome-extension:' in command.lower())
+
+
 def check_browsers_not_running():
     """Check if Brave or Chrome browser is running and exit with error if they are."""
     try:
@@ -660,8 +672,12 @@ def check_browsers_not_running():
         
         for line in result.stdout.split('\n'):
             # Skip helper processes and other non-main processes
-            # 'chrome-extension:' is used by Keysmith app
-            if re.search(r'(Helper|Renderer|GPU|chrome_crashpad_handler|chrome-extension:)', line, re.IGNORECASE):
+            if re.search(r'(Helper|Renderer|GPU|chrome_crashpad_handler)', line, re.IGNORECASE):
+                continue
+
+            # Keysmith's main process uses a chrome-extension URL argument.
+            # Match the executable too so a browser opened with such a URL is not skipped.
+            if is_keysmith_extension_process(line):
                 continue
                 
             # Skip this script itself

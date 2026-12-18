@@ -1048,6 +1048,7 @@ def sync_search_engines_to_all_profiles():
     # Now sync to each profile
     total_added = 0
     total_updated = 0
+    total_failed = 0
     
     for profile_dir, profile_name in all_profiles:
         # Check if Web Data file exists before attempting to sync
@@ -1086,7 +1087,7 @@ def sync_search_engines_to_all_profiles():
                         updated_count += 1
                     else:
                         print(f"  ! Failed to update: {search_engine['name']} ({search_engine['keyword']})")
-                        failed_count +=1
+                        failed_count += 1
                 # If no update needed, don't print anything to avoid clutter
                 
             else:
@@ -1097,7 +1098,7 @@ def sync_search_engines_to_all_profiles():
                     added_count += 1
                 else:
                     print(f"  ! Failed to add: {search_engine['name']} ({search_engine['keyword']})")
-                    failed_count +=1
+                    failed_count += 1
 
         if added_count == 0 and updated_count == 0 and failed_count == 0:
             print("  - No changes needed (all search engines are up to date)")
@@ -1113,6 +1114,7 @@ def sync_search_engines_to_all_profiles():
         
         total_added += added_count
         total_updated += updated_count
+        total_failed += failed_count
         print()
     
     print("=" * terminal_width)
@@ -1121,6 +1123,8 @@ def sync_search_engines_to_all_profiles():
         summary_parts.append(f"Added {total_added} search engines")
     if total_updated > 0:
         summary_parts.append(f"Updated {total_updated} search engines")
+    if total_failed > 0:
+        summary_parts.append(f"Failed {total_failed} search engines")
     
     if summary_parts:
         print(f"SYNC COMPLETE: {' and '.join(summary_parts)} total across all profiles")

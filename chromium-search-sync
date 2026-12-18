@@ -367,13 +367,18 @@ Use at your own risk.
 
 
 def _sort_profile_dirs_key(profile_dir):
-    """Key function to sort profile directories numerically and ranking Default and System first."""
+    """Sort standard profiles first and numbered profiles numerically."""
     if profile_dir.name in ("Default", "System Profile"):
         return (0, 0, profile_dir.name)
     parts = profile_dir.name.split()
     if len(parts) == 2 and parts[0] == "Profile" and parts[1].isdigit():
         return (1, int(parts[1]), profile_dir.name)
     return (2, 0, profile_dir.name)
+
+
+def _sort_profile_metadata_key(profile):
+    """Sort shortcut metadata by its source profile directory."""
+    return _sort_profile_dirs_key(Path(profile['profile_path']))
 
 
 def list_browser_profiles():
@@ -616,7 +621,7 @@ def show_combined_search_shortcuts():
             
             if existing_version:
                 # Add this profile to the existing version's profile list
-                existing_version['profiles'].append(shortcut['profile_name'])
+                existing_version['profiles'].append(shortcut)
                 # Update last_modified to the most recent
                 if shortcut['last_modified'] > existing_version['last_modified']:
                     existing_version['last_modified'] = shortcut['last_modified']
@@ -627,7 +632,7 @@ def show_combined_search_shortcuts():
                     'keyword': shortcut['keyword'],
                     'url': shortcut['url'],
                     'last_modified': shortcut['last_modified'],
-                    'profiles': [shortcut['profile_name']]
+                    'profiles': [shortcut]
                 })
         
         # Sort unique versions by last_modified descending
@@ -636,7 +641,8 @@ def show_combined_search_shortcuts():
         # Print each unique version
         for i, version in enumerate(unique_versions):
             # Format profile names
-            profile_names = ', '.join(sorted(version['profiles']))
+            sorted_profiles = sorted(version['profiles'], key=_sort_profile_metadata_key)
+            profile_names = ', '.join(profile['profile_name'] for profile in sorted_profiles)
             if i == 0 and len(unique_versions) > 1:
                 # This is the newest version and there are conflicts
                 profile_names += " (newest)"

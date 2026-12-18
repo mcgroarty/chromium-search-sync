@@ -128,6 +128,7 @@ def detect_os():
             Path.home() / "Library" / "Application Support" / "BraveSoftware" / "Brave-Browser-Dev",
             Path.home() / "Library" / "Application Support" / "Google" / "Chrome",
             Path.home() / "Library" / "Application Support" / "Google" / "Chrome Beta",
+            Path.home() / "Library" / "Application Support" / "Google" / "Chrome Dev",
             Path.home() / "Library" / "Application Support" / "Google" / "Chrome Canary",
             Path.home() / "Library" / "Application Support" / "Arc" / "User Data",
         ]:

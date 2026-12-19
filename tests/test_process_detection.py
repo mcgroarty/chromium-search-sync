@@ -20,6 +20,7 @@ BROWSER_EXECUTABLES = [
     "/Applications/Brave Browser Beta.app/Contents/MacOS/Brave Browser Beta",
     "/Applications/Chromium.app/Contents/MacOS/Chromium",
     "/Applications/Arc.app/Contents/MacOS/Arc",
+    "/Applications/Dia.app/Contents/MacOS/Dia",
     # Linux `comm` values
     "chrome",
     "brave",
@@ -35,6 +36,7 @@ NON_BROWSER_EXECUTABLES = [
     "/Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/"
     "Helpers/chrome_crashpad_handler",
     "/usr/bin/python3",
+    "/usr/local/bin/dia",
     "brave-search-sync",
 ]
 

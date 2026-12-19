@@ -1,4 +1,5 @@
 import importlib.util
+import io
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
 from types import SimpleNamespace
@@ -12,42 +13,78 @@ chromium_search_sync = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(chromium_search_sync)
 
 
-def ps_line(command):
-    return f"user 123 0.0 0.1 0 0 ?? S 1:00PM 0:00.01 {command}"
+BROWSER_EXECUTABLES = [
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/Applications/Google Chrome Canary.app/Contents/MacOS/Google Chrome Canary",
+    "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+    "/Applications/Brave Browser Beta.app/Contents/MacOS/Brave Browser Beta",
+    "/Applications/Chromium.app/Contents/MacOS/Chromium",
+    "/Applications/Arc.app/Contents/MacOS/Arc",
+    # Linux `comm` values
+    "chrome",
+    "brave",
+    "chromium-browse",
+]
+
+NON_BROWSER_EXECUTABLES = [
+    # Its arguments include `--no-chrome`, but `comm` only has the executable
+    "/Users/me/.vscode/extensions/anthropic.claude-code/resources/native-binary/claude",
+    "/Applications/Keysmith.app/Contents/MacOS/Keysmith",
+    "/Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/"
+    "Helpers/Google Chrome Helper (Renderer).app/Contents/MacOS/Google Chrome Helper (Renderer)",
+    "/Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/"
+    "Helpers/chrome_crashpad_handler",
+    "/usr/bin/python3",
+    "brave-search-sync",
+]
+
+
+def run_check(ps_output):
+    result = SimpleNamespace(stdout=ps_output)
+    with mock.patch.object(
+        chromium_search_sync.subprocess, "run", return_value=result
+    ) as run:
+        chromium_search_sync.check_browsers_not_running()
+    return run
 
 
 class ProcessDetectionTest(unittest.TestCase):
-    def test_keysmith_extension_process_is_ignored(self):
-        line = ps_line(
-            "/Applications/Keysmith.app/Contents/MacOS/Keysmith "
-            "chrome-extension://example"
-        )
+    def test_browser_executables_are_detected(self):
+        for executable in BROWSER_EXECUTABLES:
+            with self.subTest(executable=executable):
+                self.assertTrue(chromium_search_sync.is_browser_executable(executable))
 
-        self.assertTrue(chromium_search_sync.is_keysmith_extension_process(line))
+    def test_non_browser_executables_are_ignored(self):
+        for executable in NON_BROWSER_EXECUTABLES:
+            with self.subTest(executable=executable):
+                self.assertFalse(chromium_search_sync.is_browser_executable(executable))
 
-    def test_chrome_with_extension_url_is_not_ignored(self):
-        line = ps_line(
-            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome "
-            "chrome-extension://example"
-        )
+    def test_ps_is_asked_for_executables_without_arguments(self):
+        run = run_check("")
+        self.assertEqual(run.call_args.args[0], ["ps", "-A", "-o", "pid=,comm="])
 
-        self.assertFalse(chromium_search_sync.is_keysmith_extension_process(line))
-
-        result = SimpleNamespace(stdout=line)
-        with mock.patch.object(
-            chromium_search_sync.subprocess, "run", return_value=result
-        ):
+    def test_running_browser_exits(self):
+        with mock.patch("sys.stdout", new_callable=io.StringIO) as stdout:
             with self.assertRaises(SystemExit):
-                chromium_search_sync.check_browsers_not_running()
+                run_check(
+                    "  123 /usr/bin/python3\n"
+                    "38852 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome\n"
+                    "38853 /Applications/Brave Browser.app/Contents/MacOS/Brave Browser\n"
+                )
 
-    def test_crashpad_handler_is_ignored(self):
-        line = ps_line("/usr/lib/chrome_crashpad_handler --database=/tmp")
-        result = SimpleNamespace(stdout=line)
+        output = stdout.getvalue()
+        self.assertIn(
+            "PID 38852: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            output,
+        )
+        # The force-quit hint names only the detected PIDs, never `pkill -f`
+        self.assertIn("kill 38852 38853", output)
+        self.assertNotIn("pkill", output)
 
-        with mock.patch.object(
-            chromium_search_sync.subprocess, "run", return_value=result
-        ):
-            chromium_search_sync.check_browsers_not_running()
+    def test_no_browser_running_does_not_exit(self):
+        run_check(
+            "\n".join(f"{pid} {exe}" for pid, exe in enumerate(NON_BROWSER_EXECUTABLES))
+        )
 
 
 if __name__ == "__main__":

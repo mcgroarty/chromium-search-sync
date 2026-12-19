@@ -418,7 +418,7 @@ If you get this error, make sure to:
 
 1. Quit all browsers normally (Cmd+Q on macOS, Ctrl+Q on Linux/Windows)
 2. Wait a few seconds for all processes to terminate
-3. Or use: `pkill -f brave` or `pkill -f chrome` to force quit
+3. Or force quit the processes the error lists with `kill <PID>...` (the error message prints the exact command). Avoid `pkill -f chrome` or `pkill -f brave`: they match whole command lines, so they also kill unrelated programs that merely mention "chrome" or "brave" in their arguments.
 4. Run the script again
 
 ### Permission Denied Errors
@@ -448,7 +448,7 @@ Make sure:
 
 If you see "Failed to update" or "Failed to add" messages:
 
-1. Ensure browsers are completely closed (check with `ps aux | grep -i chrome` or `ps aux | grep -i brave`)
+1. Ensure browsers are completely closed (check with `ps -A -o pid=,comm= | grep -i -E "brave|chrom|arc"`)
 2. Check file permissions on browser data directories
 3. Verify the `Web Data` files exist and are not corrupted
 4. Try running the smoke test to identify specific issues
@@ -457,10 +457,10 @@ If you see "Failed to update" or "Failed to add" messages:
 
 If the tool incorrectly detects browser processes:
 
-1. The tool uses pattern matching on process names and may occasionally have false positives
-2. Scripts containing "brave" or "chrome" in their names might trigger detection
-3. Check running processes manually: `ps aux | grep -E "(brave|chrome)" | grep -v grep`
-4. Use `pkill -f brave` or `pkill -f chrome` to force quit if needed
+1. The tool checks only each process's executable, not its arguments, and matches it against known browser executable names (Google Chrome, Brave Browser, Chromium and Arc, including their Beta/Dev/Canary/Nightly variants)
+2. On Linux, Chrome's child processes share the main process's name, so one running browser can be listed under several PIDs
+3. Check running processes manually: `ps -A -o pid=,comm= | grep -i -E "brave|chrom|arc"`
+4. Use `kill <PID>...` with the PIDs the tool lists to force quit if needed
 
 ### WebKit Timestamp Handling
 

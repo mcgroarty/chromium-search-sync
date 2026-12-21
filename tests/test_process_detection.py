@@ -61,7 +61,7 @@ class ProcessDetectionTest(unittest.TestCase):
 
     def test_ps_is_asked_for_executables_without_arguments(self):
         run = run_check("")
-        self.assertEqual(run.call_args.args[0], ["ps", "-A", "-o", "pid=,comm="])
+        self.assertEqual(run.call_args[0][0], ["ps", "-A", "-o", "pid=,comm="])
 
     def test_running_browser_exits(self):
         with mock.patch("sys.stdout", new_callable=io.StringIO) as stdout:

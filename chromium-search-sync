@@ -712,105 +712,50 @@ def show_combined_search_shortcuts():
             print(row)
 
 
-def is_keysmith_extension_process(line):
-    """Return True for Keysmith's main process when it has an extension URL argument."""
-    parts = line.split(None, 10)
-    if len(parts) < 11:
-        return False
+# File names of browser main executables (lowercased): macOS app binaries such as
+# "Google Chrome Canary" or "Brave Browser Beta", and Linux process names, which
+# `ps` truncates to 15 characters ("chromium-browse").
+# Only the executable is matched, never its arguments, so a flag like `--no-chrome`
+# can't make another program look like a browser.
+BROWSER_EXECUTABLE_NAME_RE = re.compile(
+    r"(?:google chrome|brave browser|chromium|chrome|brave|chromium-browser?)"
+    r"(?: (?:beta|dev|canary|nightly))?"
+)
+# Main executables (lowercased) whose file names are too generic to match on their
+# own (Arc's binary is just "Arc"), so they're matched with their app bundles.
+APP_BUNDLE_EXECUTABLE_SUFFIXES = (
+    "/arc.app/contents/macos/arc",
+)
 
-    command = parts[10]
-    executable = command.split(None, 1)[0]
-    return (
-        Path(executable).name.lower() == "keysmith"
-        and "chrome-extension:" in command.lower()
-    )
+
+def is_browser_executable(executable):
+    """Return True if an executable path (no arguments) belongs to a browser's main process."""
+    executable_lower = executable.lower()
+    if executable_lower.endswith(APP_BUNDLE_EXECUTABLE_SUFFIXES):
+        return True
+    return bool(BROWSER_EXECUTABLE_NAME_RE.fullmatch(Path(executable_lower).name))
 
 
 def check_browsers_not_running():
     """Check if Brave or Chrome browser is running and exit with error if they are."""
     try:
-        # Use ps to check for running browser processes
+        # `comm` is the executable without its arguments: the full path on macOS,
+        # the process name on Linux.
         result = subprocess.run(
-            ["ps", "aux"], capture_output=True, text=True, check=True
+            ["ps", "-A", "-o", "pid=,comm="],
+            capture_output=True,
+            text=True,
+            check=True,
         )
 
-        # Look for browser processes with multiple possible names
         browser_processes = []
-        browser_patterns = [
-            "Brave Browser",
-            "brave-browser",
-            "brave",
-            "BraveSoftware",
-            "Brave-Browser",
-            "Google Chrome",
-            "chrome",
-            "chromium",
-            "Google Chrome Helper",
-            "/Arc.app",
-        ]
-
-        # Get current script name to avoid detecting ourselves
-        current_script = Path(__file__).name if __file__ else "chromium-search-sync"
-
-        for line in result.stdout.split("\n"):
-            # Skip helper processes and other non-main processes
-            if re.search(
-                r"(Helper|Renderer|GPU|chrome_crashpad_handler)", line, re.IGNORECASE
-            ):
+        for line in result.stdout.splitlines():
+            parts = line.strip().split(None, 1)
+            if len(parts) < 2:
                 continue
-
-            # Keysmith's main process uses a chrome-extension URL argument.
-            # Match the executable too so a browser opened with such a URL is not skipped.
-            if is_keysmith_extension_process(line):
-                continue
-
-            # Skip this script itself
-            if current_script in line:
-                continue
-
-            # Skip other scripts that might contain "brave" in their name
-            # But only if they have script extensions AND contain "brave"
-            if (
-                any(ext in line for ext in [".py", ".sh", ".rb", ".js", ".pl"])
-                and "brave" in line.lower()
-            ):
-                continue
-
-            # For the generic "brave" or "chrome" pattern, be more careful to avoid false positives
-            # Check if any browser pattern matches (case-insensitive)
-            line_lower = line.lower()
-            for pattern in browser_patterns:
-                pattern_lower = pattern.lower()
-                if pattern_lower in line_lower:
-                    # Special handling for generic patterns
-                    if pattern_lower in ["brave", "chrome"]:
-                        # Make sure it's not just part of a longer word like "brave-search-sync"
-                        # Look for the pattern as a standalone word or as part of a path
-                        # Match as a standalone executable or in a path
-                        if re.search(
-                            rf"\b/.*?{pattern_lower}\b|\b{pattern_lower}\b(?!\S)",
-                            line_lower,
-                        ):
-                            pass  # This looks like a legitimate browser process
-                        else:
-                            continue  # Skip this match as it's likely a false positive
-
-                    # If we get here, we found a match
-                    # Extract process name and PID for display
-                    parts = line.split()
-                    if len(parts) >= 2:
-                        pid = parts[1]
-                        # Find the command part - be more flexible with extraction
-                        cmd_parts = []
-                        for part in parts[10:]:  # Skip standard ps columns
-                            cmd_parts.append(part)
-                            if (
-                                len(cmd_parts) >= 2
-                            ):  # Limit to prevent overly long output
-                                break
-                        cmd = " ".join(cmd_parts) if cmd_parts else "Unknown Command"
-                        browser_processes.append(f"PID {pid}: {cmd}")
-                    break  # Found a match, no need to check other patterns
+            pid, executable = parts
+            if is_browser_executable(executable):
+                browser_processes.append((pid, executable))
 
         if browser_processes:
             print("ERROR: Browser is currently running!")
@@ -821,11 +766,14 @@ def check_browsers_not_running():
                 "while browsers are active. Please close all browsers completely before running this script."
             )
             print("\nRunning browser processes detected:")
-            for process in browser_processes:
-                print(f"  - {process}")
+            for pid, executable in browser_processes:
+                print(f"  - PID {pid}: {executable}")
             print("\nTo close browsers:")
             print("  1. Quit browsers normally (Cmd+Q on macOS, Ctrl+Q on Linux)")
-            print("  2. Or use: pkill -f brave && pkill -f chrome")
+            # Name the detected PIDs: `pkill -f chrome` would match any command line
+            # containing "chrome", such as a program run with `--no-chrome`.
+            pids = " ".join(pid for pid, _ in browser_processes)
+            print(f"  2. Or use: kill {pids}")
             print("  3. Wait a few seconds, then run this script again")
             sys.exit(1)
 
